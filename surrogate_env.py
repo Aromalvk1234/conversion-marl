@@ -8,21 +8,22 @@ Ed      = 140.06e3
 Ap      = 1.7e11 / 60
 Ep      = 16.9e3 / 0.239
 deltaHp = -82.2e3
-UA      = 33.3083 
-Qs      = 12.41e-2
+UA      = 27.0283 
+Qs      = 0.1237 # approx 12.41e-2 from stirrer Np*n^3*d^5*rho
 V       = 0.5
 Tamb    = 27
 Cpc     = 4.184
 R       = 8.3145
-alpha   = 1.212827
-beta1   = 0.000267
+alpha   = 1.0003
+beta1   = 0.001845
 epsilon = 0.5
-theta   = 1.0   # Matches standard model in paper
+theta   = 1.25   # Updated to 1.25 as per new 2021 model limits
 m1      = 450
 cp1     = 4.184
+reactor_thermal_mass = (450 * 4.184) + (220 * 0.49) + (7200 * 0.49) # Solv + Stirrer + Vessel
 mjCpj   = (18*4.184)+(240*0.49) # 192.9
 M0      = 0.7034
-I0      = 4.5e-3
+I0      = 4.5e-5 # Crucial fix: was 4.5e-3 (100x too large) causing massive initiator burn
 
 class SurrogateConversionEnv:
     def __init__(self, max_steps=7200, safety_limit=75.0, dt=0.5):
@@ -63,15 +64,15 @@ class SurrogateConversionEnv:
         # Heat generation (Eq 16)
         Qr = -deltaHp * Rp * V  
         
-        # Heater (Q_h): Mapping mA to Watts. Paper lists H as 4-20mA. Assumed 10kW max scale.
-        Q_h = ((heater_ma - 4.0) / 16.0) * 1e4 
+        # Heater (Q_h): Mapping mA to Watts. Paper lists 1500W max heater.
+        Q_h = ((heater_ma - 4.0) / 16.0) * 1500.0
         
         # Heat loss to ambient (Eq 18 equivalent)
         heat_loss = alpha * (Tr - Tamb) + beta1 * (Tr - Tamb)**2
         
         # Reactor energy balance (Eq 14)
         # m_r * cp_r * dTr/dt = Qr + UA(Tj - Tr) + Q_h + Q_s - Q_loss
-        dTr = (Qr + UA*(Tj - Tr) + Q_h + Qs - heat_loss) / (m1 * cp1)
+        dTr = (Qr + UA*(Tj - Tr) + Q_h + Qs - heat_loss) / reactor_thermal_mass
         
         # Jacket energy balance (Eq 15)
         # Fc removes heat (Tc = 20C). The paper uses Fc * rho * Cpc * (Tc - Tj).

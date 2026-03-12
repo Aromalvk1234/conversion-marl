@@ -60,8 +60,19 @@ The low-level controller employs **Nonlinear Model Predictive Control (NMPC)**.
 ---
 
 ## 4. Methodology for Physical Deployment
-Transitioning from a simulation to a live chemical reactor involves a three-phase pipeline:
+Transitioning from a simulation to a live chemical reactor involves a rigorous three-phase pipeline to ensure stability and safety:
 
-1. **Imitation Learning (Optional/Offline):** If real-world baseline data exists (`optimal_conversion_trajectory.csv`), the TD3 network can be pre-trained to mimic this trajectory without exploring, ensuring zero catastrophic failures.
-2. **Simulation Fine-Tuning:** The agent interacts with `surrogate_env.py` using injected exploration noise ($\mathcal{N}(0, 0.1)$) to learn how to recover from thermal drifts and conversion errors. Best weights are saved to `best_conversion_marl_weights.pth`.
-3. **Hardware Deployment:** The exploration noise is fixed to $0.0$. The frozen TD3 Actor network acts as an advanced, non-linear PID controller on the physical PLC. It reads live sensor data, outputs a deterministic $T_{ref}$, and the hardware PID loops (or a deployed C++ NMPC block) actuate the final valves to match $T_{ref}$.
+### Phase 1: Imitation Learning (Offline Pre-Training)
+Before allowing the RL agent to explore the live environment, we prime the Neural Network to memorize the perfect control dynamics using Behavioral Cloning.
+- **The Script:** `pretrain_agent.py`
+- **Mechanism:** The script ingests `optimal_conversion_trajectory.csv`. It feeds the exact reactor states $(Tr, Tj, I, M)$ into the TD3 Network and uses Supervised Learning (Mean Squared Error Loss) to force the network's output to match the perfect recorded target $T_{ref}$.
+- **Result:** After training, the agent's weights (`conversion_marl_weights.pth`) contain a perfect topological map of the goal S-curve, completely bypassing the RL "exploration penalty" of burning out initiator early on bad actions.
+
+### Phase 2: Simulation Fine-Tuning (MARL)
+While Phase 1 gives the agent the "perfect path," the network has no knowledge of how to *recover* if the physical reactor drifts off that path (due to varying ambient cooling or heat transfer coefficients). 
+- **The Script:** `marl_trainer.py`
+- **Mechanism:** The trainer loads the Phase 1 weights but injects a small amount of Exploration Noise ($\mathcal{N}(0, 0.1)$) into the output actions. This intentionally forces the simulation to safely wobble off the perfect path. 
+- **Result:** The TD3 Critic network experiences these deviations and learns the **Recovery Dynamics**—exactly how aggressively to pull the setpoint back to the ideal curve without overshooting.
+
+### Phase 3: Hardware Deployment
+The exploration noise is disabled entirely, rendering the policy $100\%$ deterministic. The frozen TD3 Actor network acts as an advanced, non-linear PID controller on the physical PLC. It reads live sensor data, outputs a deterministic $T_{ref}$, and the low-level tracker (or NMPC block) precisely actuates the flow and heater valves.

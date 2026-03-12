@@ -1,0 +1,813 @@
+Development and Validation of Advanced Nonlinear Predictive
+Control Algorithms for Trajectory Tracking in Batch Polymerization
+Prajwal Shettigar J, Kshetrimayum Lochan, Gautham Jeppu, Srinivas Palanki,
+and Thirunavukkarasu Indiran *
+Cite This: ACS Omega 2021, 6, 22857 −22865 Read Online
+ACCESS Metrics & More Article Recommendations
+ABSTRACT: In this work, a computationally e ﬃcient nonlinear
+model-based control (NMBC) strategy is developed for atrajectory-tracking problem in an acrylamide polymerizationbatch reactor. The performance of NMBC is compared with thatof nonlinear model predictive control (NMPC). To estimate thereaction states, a nonlinear state estimator, an unscented Kalmanﬁlter (UKF), is employed. Both algorithms are implemented
+experimentally to track a time-varying temperature pro ﬁle for an
+acrylamide polymerization reaction in a lab-scale polymerizationreactor. It is shown that in the presence of state estimators theNMBC performs signi ﬁcantly better than the NMPC algorithm in
+real time for the batch reactor control problem.
+1. INTRODUCTION
+The batch mode of operation is utilized in the production of
+industrially relevant chemicals when the volume is small andthere is signi ﬁcant variety in production. Batch reactors are
+inherently dynamic in nature, and end-point optimization istypically achieved by following an optimal time-varyingtrajectory.
+1Be it any batch process, nonlinearities due to
+reaction kinetics and temperature e ﬀects make the control of
+such processes challenging and also require optimum
+procedures for e ﬃcient operation.2−4The use of model-
+based control techniques for this class of trajectory-trackingproblems has proven to be popular in the literature.
+5−7The
+nonlinear model predictive control (NMPC) strategy is amodel-based technique where the model states are predictedover a particular number of future time instants and futurecontrol variables are obtained by minimizing the error betweenthe set point and the output. The NMPC schemes provide anapproximate solution to the optimal control of batch andsemibatch polymerization reactors implemented in a recedinghorizon
+8,9and diminishing horizon manner.10
+Although various data-driven system identi ﬁcation strategies
+such as autoregressive with exogenous inputs, i.e., NARX andARX models,
+11,12Laguerre −Volterra models,13neural net-
+works,14or Gaussian process models,15are used along with
+NMPC for batch and semibatch processes, using a ﬁrst-
+principles model can provide better insight into the dynamicsof the system. With online control calculation time being amajor issue with NMPC, a control strategy known as nonlinearmodel-based control (NMBC), which can be considered as aparticular case of NMPC with a single prediction and
+correction step, has proven to provide better performance
+compared to NMPC in the control of nonlinear processes.
+16,17
+NMBC involves the calculation of the control signal by solving
+the model state equations numerically, thereby eliminating thetime required for optimization. One common feature of these
+techniques is the need to have measurements or estimates of
+the system states. Since reactant concentration measurements
+are typically not available online in batch chemical reactor
+systems, it is necessary to employ state observers. The use of
+an unscented Kalman ﬁlter (UKF)
+18has the advantage of
+incorporating the nonlinear model directly without the need tolinearize, and hence the nature of the model is preserved.
+Successful augmentation of the UKF with NMBC and NMPC
+controllers can be found in level control and reactor
+problems.
+19−21
+NMBC has only been applied to servo and regulatory
+control problems in the literature, which involve constant set
+points and step changes. The contribution of this study is the
+development of a computationally inexpensive NMBC strategy
+that can be implemented in a trajectory-tracking problem. The
+eﬃcacy of this scheme is experimentally validated for an
+Received: June 28, 2021
+Accepted: August 12, 2021
+Published: August 26, 2021
+Article http://pubs.acs.org/journal/acsodf
+© 2021 The Authors. Published by
+American Chemical Society
+22857https://doi.org/10.1021/acsomega.1c03386
+ACS Omega 2021, 6, 22857 −22865
+Downloaded via MANIPAL ACADEMY OF HIGHER EDUCATION on March 12, 2026 at 05:01:06 (UTC).
+See https://pubs.acs.org/sharingguidelines for options on how to legitimately share published articles.
+acrylamide polymerization reaction in a lab-scale batch reactor.
+The UKF is used to obtain accurate prediction and estimationof states with the available temperature measurements. Thetracking performance of UKF-NMBC is compared with that ofthe nonlinear model predictive controller.
+2. THEORETICAL DEVELOPMENT
+A nonlinear system, whose states are modeled by ordinarydiﬀerential equations and outputs are functions of system
+states, can be represented as follows
+̇=
+=xf x t u t
+yt Cxt(( ) , ( ) )
+() ()m (1)
+where x(t)∈Rn,u(t)∈Rm, and y(t)∈Rpare the states,
+inputs, and outputs, respectively. Cmis the measurement
+matrix of dimension p×n. For prediction, the above
+continuous equations should be discretized. With Δtas the
+constant step size or sample time, the discrete form of thesystem equations is given as follows
+∫ =− + −
+=− −−ΔΔ
+xk xk f xt uk t
+Fxk uk( ) ( 1) ( ( ), ( 1))d
+( ( 1), ( 1))ktkt
+(1 )
+(2)
+= ykC x k() ()m (3)
+2.1. UKF-Based Nonlinear Model-Based Control (UKF-
+NMBC) for Trajectory Tracking. The nonlinear system
+aﬀected by random process noises w(k) and measurements
+aﬀected by random measurement noises v(k) are formulated as
+∫ =− + − +
+=+−ΔΔ
+xk xk f xt uk t wk
+yk Cxk vk() ( 1 ) (( ) , ( 1 ) ) d ()
+() () ()ktkt
+(1 )
+m
+(4)
+The NMBC strategy is formulated as the following ﬁve steps.
+Step 1 . The model states are calculated over a single
+sampling instant. To predict the immeasurable states and todeal with process and sensor noises, the state estimator UKF isused, which works in two steps.
+18,19,21
+UKF prediction: The one-step-ahead predicted state x̂(k|k−
+1) is obtained using the previous estimate x̂(k−1|k−1) and
+the model eq 2. Using the predicted error covariance P(k|k−
+1) and the model equation, the measurement ŷ(k|k−1) is
+predicted.
+UKF correction: Using the innovation γ(k|k−1), which is
+the di ﬀerence between the actual and predicted measurement
+y(k)−ŷ(k|k−1), and the Kalman gain K(k), which
+necessarily minimizes the state error covariance usinginnovation covariance P
+ee(k) and innovation cross-covariance
+Pεe(k), the optimal state estimate x̂(k|k) is obtained as x̂(k|k−
+1) + K(k)γ(k|k−1).
+Step 2 . The control signal ’s value up(k) is calculated by
+solving the state equation, which involves the control signal.Here, the right-hand side of the state equation is equated tothe di ﬀerence between the one-step-ahead set point and
+estimated measurement so that the calculated control signaltakes the output to the desired set point
+̂|Δ = + − ̂| Cf xkk u k t y k Cxkk(( ) , () ) ( 1 ) ( )pp sp p (5)The selection vector Cpselects the model equation that
+contains the manipulated variable to be solved above.
+Step 3 . The correction term uc(k) for the predicted ﬂow rate
+is calculated based on the error between the set point andpredicted measurement as it is free from noise, multiplied by aproportional gain. The optimal gain can be selected such that itminimizes any of the performance measures
+19and can be
+suitably tuned to get the desired response while implementingin real-time systems
+== − ̂| ukK e kK y kC x k k() () ( () ( ) )cc c sp p (6)
+Step 4 . The augmented control input is taken to be the sum
+of prediction and correction control signals
+=+ uku ku k() () ()Ap c (7)
+Step 5 . Further, the control input obtained in Step 4 is
+subjected to hard constraints, and the controller input u(k)
+thus obtained is applied to the system
+l
+moooooo
+noooooo=∀≤
+∀<
+∀≥<
+ukuu k u
+uk u ukuu k uu ()()
+() ()
+()min A min
+A min A
+max A minmax
+(8)
+2.2. UKF-Based Nonlinear Model Predictive Control
+(UKF-NMPC) for Trajectory Tracking.19,21The basic
+NMPC philosophy involves prediction of plant output over aprediction horizon and calculating the future control actions tominimize a cost function, which accounts for the error betweenthe set-point trajectory and output. A term to minimize controldeviation is also included in the cost function so that themanipulated variable does not change rapidly. The optimalestimation of future outputs is achieved by the UKF throughinnovation-based prediction −correction. The UKF-NMPC
+algorithm is formulated as follows.
+Given a set of future set points, y
+sp(k+j|k),∀j= 1... Np, with
+Npbeing the prediction horizon. The future control actions
+u(k|k),u(k+1|k) ...u(k+Nc−1|k) with the control horizon
+Ncare calculated, which minimizes the objective function
+∑
+∑=+ |
++Δ + ||+ − |=
+=−JW E k j k
+Wu kj kmin ( ( ))
+(( ) )uk k uk N kjN
+jN
+u( ) ... ( 1 )1E2
+01
+2cp
+c
+(9)
+where
++| = +| − ̂+| ∀ =
+Δ+ | = + | − + − | ∀
+=−E k jk y k jk y k jk j N
+uk j k uk j k uk j k j
+N() () () , 1 . . .
+() () ( 1 ) ,
+0 ... 1sp c p
+c
+(10)
+subject to constraints
+≤+ | ≤ ∀ = −
+Δ+ |
+=Δ + + |=Δ + − |
+=uu k j k u j N
+uk Nk
+uk N k
+uk N k( ) , 0 ... 1
+()
+(1 )
+... ( 1 )
+0min max c
+c
+c
+p
+(11)ACS Omega http://pubs.acs.org/journal/acsodf Article
+https://doi.org/10.1021/acsomega.1c03386
+ACS Omega 2021, 6, 22857 −2286522858
+Theﬁrst control action u(k|k) obtained after minimization is
+implemented in the system. The remaining set of controlactions is subjected to reoptimization, implementing a recedinghorizon strategy. The weights on output error W
+Eand control
+deviation Wutake care of tracking and smooth control
+variations.
+The calculation of a future set of outputs ŷcusing the UKF
+involves the following steps.
+Step 1 . Sigma points χ(k|k) are generated by starting with
+the current estimate (mean) x̂m(k|k), state error covariance
+P(k|k), and model. Here, the ﬁrst and second moments of the
+state, i.e., mean and variance, are used to transform thedistribution through the model; hence, sigma pointsapproximate the distribution to be Gaussian
+χ
+χλ
+χλ|= ̂|
+|= ̂|+ + | =
+|= ̂|− + |
+=+ +−kk x kk
+kk l x kk n P kk l n
+kk l x kk n P kk l
+nn n(, 0 ) ()
+( , ) ( ) ( ( ) ( ) ) , 1, 2, ...,
+(, ) () ( ( ) () ),
+1, 2, ..., 2l
+lnm
+m
+m
+(12)
+Here, λdecides the arrangement of sigma points, i.e., the
+mean, and is given by λ=α2(n+κ)−n; the closeness of
+sigma points to the mean is directly proportional to the valueofαand square root of κ, and nis the dimension of the state
+vector.
+Step 2 . The unscented transformation is performed using
+the nonlinear model, and a future set of sigma points over theprediction horizon N
+pis obtained, which results in a multistep-
+ahead prediction
+χ
+χχ++|
+= +| + +| +| Δ
+∀= = −kj k l
+kj k l fkj k l u kj k t
+ln j N(1 , )
+(, ) ( (, ) , () ) ,
+0, 1, ..., 2 and 0, 1, ..., 1p
+(13)
+The transformed sigma points are weighted to correct the
+predicted mean and error covariance, since inclusion of themean in sigma points a ﬀects the variance of the transformed
+distribution. The corresponding weights of each 2 n+ 1 sigma
+point are given as follows
+λ
+λ
+λ
+λαβ
+λ=+
+=++−+
+==+=Wn
+Wn
+Wj W jnjn(0)
+(0) (1 )
+() ()1
+2( ), 1 ,2 ,. . . ,2m
+c2
+cm
+(14)
+The value of βincorporates the knowledge of noise
+distribution and is set equal to zero when information is notavailable.
+Step 3 . The predicted mean is calculated as the weighted
+sum of the sigma points
+∑ χ̂++|
+=+ + | ∀
+=−=xk j k
+Wl k j k l j
+N(1 )
+() ( 1 , ) ,
+0, 1 ... 1lnm
+02
+m
+p (15)The so-obtained mean is corrected using the Kalman gain K
+and innovation γ, which reduces the estimation error
+γ̂++|
+=̂+| + |−
+=−xk j k
+xk j k K k k k j
+N(1 )
+() ( ) ( 1 ) ,
+0, 1 ,.., 1m
+m
+p (16)
+The Kalman gain, which is obtained such that it minimizes the
+trace of the error covariance matrix, thus accounts foroptimality of the Kalman ﬁlter. The Kalman gain is calculated
+as
+=[ ]ε−Kk P k P k() () ()ee e1(17)
+The innovation covariance Peeand cross-covariance Pεeare
+calculated as follows
+∑ χ
+χ={ [ *|− − ̂|− ] ×
+[ *|− − ̂|− ]} +=Pk WiC k k i yk k
+Ck k i y k k R( ) ( ) (1 , ) (1 )
+(1 , ) (1 )in
+Tee
+02
+c
+m m
+m m
+(18)
+∑ χ
+χ={ [ *|− − ̂|− ] ×
+[ *|− − ̂|− ]ε
+=Pk Wi k k i xk k
+Ck k i y k k( ) ( ) (1 , ) (1 )
+(1 , ) (1 )in
+m
+Te
+02
+c
+M m (19)
+where Ris the measurement noise covariance. The innovation
+is the di ﬀerence between the actual measurement ym(k) and
+predicted measurement ŷm(k|k−1)
+γ|− = − ̂|− kk y k y kk(1 ) ( ) (1 )mm (20)
+It should be noted that calculations 17−20are performed in
+advance while estimating x̂m(k|k). The state error covariance is
+updated using the state innovation and process noisecovariance Q
+∑ χ
+χ++| = ++|
+−̂++|
+++| − ̂++|
++∀ = −=Pk j k W l k j k l
+xk j k
+kj k l x kj k
+Qj N(1 ) ( ) ( (1 , )
+(1 ) )
+(( 1 ,) ( 1 ) )
+, 0 ,1 ,. . . 1ln
+T02
+c
+m
+m
+p (21)
+Step 4 . To get the exact distribution of sigma points, they
+are redrawn from the predicted mean and covariance. This stepcan be dropped to save computational time, but inclusion ofredrawn sigma points results in a more accurate stateestimation
+χ
+χλ
+χ
+λ*+| = ̂+| ∀ = −
+*+| = ̂+| + + +|
+∀= = −
+*+| = ̂++|
+−+ + |
+∀= + = −−kj k x kj k j N
+kj k l x kj k n P kj k
+ln j N
+kj k l x kj k
+nP k j k
+ln n j N( ,0 ) ( ) , 0 ,1 ,. . . 1
+(, ) () ( ( ) () ) ,
+1, ..., and 0, 1, ... 1
+(, ) ( 1 )
+(( ) ( ) ) ,
+1, ..., 2 and 0, 1, ... 1l
+lnmp
+m
+p
+m
+p
+(22)ACS Omega http://pubs.acs.org/journal/acsodf Article
+https://doi.org/10.1021/acsomega.1c03386
+ACS Omega 2021, 6, 22857 −2286522859
+The predicted output is obtained from the redrawn sigma
+points and output equation as follows
+∑ χ ̂+| = *+| ∀
+=−=y k jk W l C k jk l j
+N() ( ) (, ) ,
+0, 1, ... 1ln
+m
+02
+m
+m
+p (23)
+Step 5 . Using the innovation at the current instant γ(k|k)=
+ym(k)−Cmx̂m(k|k)t o ﬁlter out the e ﬀect of noises, the
+predicted measurements are obtained as follows
+γ̂++|
+=̂++| + | ∀
+=−yk j k
+yk j k k k j
+N(1 )
+(1 ) ( ) ,
+0, 1, ... 1c
+m
+p (24)
+The so-obtained predicted set of measurements is used in
+the objective function to obtain the optimal control sequence,and the ﬁrst control element is employed in the system with
+the rest of them subjected to reoptimization.
+3. APPLICATION TO BATCH POLYMERIZATION
+3.1. System Dynamics of the Batch Reactor. The batch
+reactor ’s system dynamics involves the reaction kinetics,
+reactor, and jacket energy balance equations. This studymakes use of an acrylamide polymerization reaction,22,23with
+initiator ammonium persulfate concentration [ I] and monomer
+acrylamide concentration [ M] modeled as follows
+[]=− []−+ I
+tAI ed
+dER T
+d( / ( 273.15))dr
+(25)
+[]=− [][ ]εθ −+ M
+tAI Med
+dER T
+p( / ( 273.15))pr
+(26)
+The reactor temperature Trand jacket temperature Tj
+dynamics are given by
+=− − ++ − mcT
+tQU A T TQQ Qd
+d()r
+rp r R rj hsl o s s
+(27)
+=− − − mcT
+tUA T T F c T Td
+d() ()jp jj
+rj c p c jc(28)
+where
+=[]Δ QM
+tVHd
+dR p(29)
+ρ=Q pn ds 035(30)
+α=−βQ TT()loss ra m b (31)
+∑=
+=mcm c
+iii rp r
+16
+p
+(32)
+∑=
+=mcm c
+iii jp j
+78
+p
+(33)
+The overall heat transfer coe ﬃcient Uis calculated based on
+the time constant of the batch reactor, and the heat loss
+coeﬃcients αandβare estimated in a least-squares sense.24
+3.2. UKF-NMBC for the Batch Reactor. The calculation
+of manipulated variable Fcthrough UKF-NMBC with system-speciﬁc equations and procedures is reported below. The
+system ODEs are represented in discrete form as follows
+Ä
+ÇÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÉ
+ÖÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÄ
+ÇÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÉ
+ÖÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑ
+Ä
+ÇÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÉ
+ÖÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑ[]
+[]
+=[]
+[]
++−[ ]
+−[ ] [ ]
+[− − + + − ]
+[− − − ]
+Δ
+εθ−
+−+
+−+
+−I
+M
+T
+TI
+M
+T
+T
+AI e
+AI Me
+QU A T TQQ Q
+mc
+UA T T F c T T m c
+t()
+/
+() () /kk
+ER T
+ER T
+kr
+jr
+j1
+d( / ( 273.15))
+p( / ( 273.15))
+R rj hsl o s s
+rp r
+rj c p c jc j p j1prdr
+(34)
+The measurements from the system are obtained from states
+at the time instant kas
+Ä
+ÇÅÅÅÅÅÅÅÅÅÅÅÉ
+ÖÑÑÑÑÑÑÑÑÑÑÑÄ
+ÇÅÅÅÅÅÅÅÅÉ
+ÖÑÑÑÑÑÑÑÑÄ
+ÇÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÅÉ
+ÖÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑ=[]
+[] T
+TI
+M
+T
+T0010
+0001
+k
+kr
+j r
+j(35)
+The states and measurements are a ﬀected by the random
+process and measurement noises. This creates a need for ﬁlters
+to provide noise-free estimates of the states. The UKF uses themeasurements available at the current instant to estimate theoptimal states. The estimated states are represented as
+[[̂][ ̂]̂̂]| IM T TkkT
+rj () (36)
+For the batch reactor model, the manipulated variable is the
+coolant ﬂow rate Fc, which appears in the jacket temperature
+dynamics. Therefore, the set point required for the jacket ispredetermined using the initiator, monomer, and reactormodel equations by propagating the reactor set point. Sincetracking of the jacket set point implies tracking that of thereactor, this requires the jacket temperature to be equal to thejacket set point T
+j,spat every instant
++=
++[− − − ] ΔTk T k
+UA T k T k F k c T k T t
+mc(1 ) ( )
+(( ) ( ) ) ( ) (( ) )j,sp j
+rj c p c jc
+jp j
+(37)
+Using the UKF-estimated values in eq 37 and rearranging
+them, we get the following
+[ ̂−̂ −̂ ̂−] Δ
+=+ − ̂UA T k T k F k c T k T t
+mc
+Tk T k(( ) ( ) ) ( ) (( ) )
+(1 ) ( )rj c p c jc
+jp j
+j,sp j (38)
+Solving eq 38 forF̂c(k), this ﬂow rate takes the jacket
+temperature to the required set point. The correction term thataccounts for unmeasured disturbances and modeling error canbe taken as the proportional gain multiplied by the di ﬀerence
+between the jacket set point and measured temperatureACS Omega http://pubs.acs.org/journal/acsodf Article
+https://doi.org/10.1021/acsomega.1c03386
+ACS Omega 2021, 6, 22857 −2286522860
+̅=[ − ] Fk KT k Tk() () ()cc j , s p j (39)
+A positive error implies that ﬂow should be decreased and
+vice versa. Therefore, the corrected ﬂow rate here is subtracted
+from the predicted ﬂow rate. The modi ﬁedﬂow rate is given by=̂−̅ Fk F k F k() () ()c,A c c (40)
+Furthermore, the hard constraints on the ﬂow rate are
+applied by projecting the values outside the limits to its
+boundary
+Figure 1. Batch reactor pilot plant.
+Figure 2. Cooling coil with stirrers (left), reactor vessel (center), and reactor seating with a ceramic band heater (right).
+Figure 3. Schematic of the batch reactor showing various components.ACS Omega http://pubs.acs.org/journal/acsodf Article
+https://doi.org/10.1021/acsomega.1c03386
+ACS Omega 2021, 6, 22857 −2286522861
+l
+mooooooo
+nooooooo=∀≤
+∀<∀≥< FkFF k F
+Fk F FkFF k FF ()()
+() ()
+()
+cc,min c,A c,min
+c,A c,min c,Ac,maxc,A c,maxc,max
+(41)
+Here, the maximum and minimum ﬂow rates are Fc,max=
+0.75 lpm and Fc,min= 0 lpm, respectively. The speci ﬁc batch
+polymerization reactor equations developed here are used withthe general procedure outlined in Section 2 to implement
+UKF-NMBC and UKF-NMPC in the next section.
+4. EXPERIMENTAL APPLICATION
+4.1. Development of the Experimental Facility. The
+experimental studies are carried out at a lab-scale batch reactor
+facility in the Department of Instrumentation and Control
+Engineering Lab-2, MIT Manipal. The system ’sm a j o r
+components are a reactor vessel, heater, cooling coil, stirrer,andﬂow control station as shown in Figure 1 . The reactor
+vessel and serpentine cooling coil are made of 316 SS materialand have a maximum capacity of 1 L and 18 mL, respectively,as shown in Figure 2 .A1ϕceramic band heater of 1500 W 230
+V is used to heat the reaction mixture. There is no physicalcontact between the heater and reactor vessel to avoid rustformation, and process heating is via radiation. The heater
+supply is maintained constant at 50%, and the coolant ﬂow rate
+is used as the manipulated variable. The reactor can handle a
+pressure of up to 30 bar.
+A uniform heating of reactants is achieved by a stirrer
+coupled with a motor with operating speed set to 200 rpmthroughout this study. A reverse-acting ﬂow control valve is
+used to manipulate the coolant ﬂow rate (0 −0.75 lpm) to
+maintain the desired temperature. Figure 3 presents the
+schematic of the entire setup comprising a PC running the
+control algorithm, ﬂow station, and pilot plant.
+The interface between the computer and the pilot plant is
+done through an ACE 2002 data acquisition (DAQ) card,
+which interacts with the PC through Wi-Fi communication. It
+works on a 24 V DC supply, and the input −output signals are
+provided in the range 4 −20 mA.
+4.2. Reactor Feed and Set Point. The reaction mixture
+for the acrylamide polymerization reaction is selected to be
+500 mL of 10% monomer (acrylamide) and 5 mL of 0.009
+mol/L initiator (ammonium persulfate) solution. The temper-
+ature pro ﬁle chosen can have a profound impact on the
+conversion of the monomer as well as the number-average
+molecular weight of the ﬁnal product. In this work, a
+temperature pro ﬁle that gives 50% conversion for a batch
+time of 1 h is used as the set point. This pro ﬁle ensures that the
+ﬁnal product is not close to the gel point and the viscosity of
+theﬁnal product is within the desired product speci ﬁcations.
+Initially, the monomer solution is heated, and then the initiatoris introduced into the reactor to start the reaction.
+4.3. Algorithm and Model Parameters for UKF-NMBC
+and UKF-NMPC. The plant model with four states given by
+eqs 25 −28is employed for real-time studies. The estimations
+of the initiator and monomer concentrations are given by the
+UKF. The initial estimates of states and algorithm parameters
+are given in Table 1 and the model parameters are given in
+Table 2 .
+A sample time of 1 s for updating the control action is used
+for UKF-NMBC, and the MATLAB numerical solver vpasolve
+is used to get the predicted control signal u
+p. To account for
+the computation time involved in UKF-NMPC, a sample time
+of 2 s is used, and the MATLAB optimization routine fminconTable 1. Algorithm and UKF Parameter Values for
+Experimental Studies
+parameters value
+initial state estimate, x̂(0|0) [4.5 ×10−5, 0.7034, 55, 36.8]T
+NMBC gain, Kc 2
+Cp [0, 0, 0, 1]
+NMPC prediction and control
+horizon5 and 3, respectively
+weights WEandWu 5 and 0.5, respectively
+P(0|0) diag (0.0000052, 0.00052, 0.52, 0.52)
+Qk diag (0.0000052, 0.00052, 0.012,
+0.012)
+Rk diag (0.12, 0.12)
+CmÄ
+ÇÅÅÅÅÅÅÉ
+ÖÑÑÑÑÑÑ00100001
+UKF tuning parameters α= 0.5, β=0 , κ= 0.5
+Table 2. Model Parameter Values Used for Experimental Studies
+parameter value parameter value
+Ad 4.4×1016s−1m1 450 g
+Ap 2.833 ×109L0.75mol−0.75s−1m2(initial ) 4.5 ×10−5mol
+Ed 140.06 ×103J m3(initial ) 0.7034 mol
+Ep 7.0711 ×104m4(initial ) 0 mol
+R 8.3145 J mol−1K−1m5 220 g
+ε 0.5 m6 7200 g
+θ 1.25 m7 18 g
+V 0.5 L m8 240 g
+ΔHp −82.2 ×103J mol−1cp1 4.184 J g−1°C−1
+UA 27.0283 W °C−1cp2 187 J mol−1°C−1
+Qh 650 W cp3 110.58 J mol−1°C−1
+p0 10.72305 cp4 84.95 J mol−1°C−1
+ρ 1000.05 kg m−3cp5 0.49 J g−1°C−1
+n 200 rpm = 3.33 rps cp6 0.49 J g−1°C−1
+d 0.05 m cp7 4.184 J g−1°C−1
+α 1.0003 W °C−βcp8 0.49 J g−1°C−1
+β 0.001845 Tamb 27°CACS Omega http://pubs.acs.org/journal/acsodf Article
+https://doi.org/10.1021/acsomega.1c03386
+ACS Omega 2021, 6, 22857 −2286522862
+with a sequential quadratic programming (SQP) solver is used
+for optimization.
+The initial reactor and cooling coil temperatures are taken to
+be 55 and 36.8 °C, respectively; the same values are taken to
+be the initial estimate for the UKF. The manipulated variable,the coolant ﬂow rate, is constrained between 0 and 0.75 lpm,
+and the coolant temperature is assumed to be equal to ambienttemperature.
+5. RESULTS AND DISCUSSION
+From the experimental results shown in Figure 4 , it can be
+clearly noted that UKF-NMBC provides satisfactory tracking
+and the output is close to the set point throughout the batch
+time. Overshoot and large o ﬀset are observed for the case of
+UKF-NMPC. Although the manipulated variable, i.e., thecoolant ﬂow rate varies rapidly for UKF-NMBC, it is
+comparable to the smooth varying UKF-NMPC ﬂow rate.
+The sum of squared errors (SSE) given in Table 3 conﬁrms the
+tracking e ﬃciency of UKF-NMBC.
+The conversion of the monomer to polymer given in Figure
+5is higher for UKF-NMPC as we can infer from Figure 4 that
+its temperature pro ﬁle is above the set point for most of the
+time. This higher temperature leads to the formation of an o ﬀ-
+spec product that is not of the desired viscosity and number-average molecular weight. On the other hand, the monomerconversion for UKF-NMBC is close to the expectedconversion, which leads to the formation of a ﬁnal productof the desired speci ﬁcations of viscosity and number-average
+molecular weight.
+6. CONCLUSIONS
+In this work, a computationally inexpensive NMBC for atrajectory-tracking problem is presented with experimentalvalidation in comparison with NMPC. The tracking capability
+of the controller along with the UKF for state estimation is
+tested experimentally for a dynamic set-point tracking problemfor an acrylamide polymerization reaction in a lab-scale batchreactor. It is shown that UKF-NMBC provides better trackingcompared to UKF-NMPC, which in turn results in theformation of a polymer product of the desired end-pointproperties in a batch reactor.Figure 4. Closed-loop control of the pilot plant batch reactor. A comparison of UKF-NMBC with UKF-NMPC.
+Table 3. Comparison of SSE Values for UKF-NMBC and
+UKF-NMPC
+algorithm SSE
+UKF-NMBC 2.2989 ×103
+UKF-NMPC 8.8775 ×103Figure 5. Estimated monomer conversion. A comparison of UKF-
+NMBC with UKF-NMPC.ACS Omega http://pubs.acs.org/journal/acsodf Article
+https://doi.org/10.1021/acsomega.1c03386
+ACS Omega 2021, 6, 22857 −2286522863
+■AUTHOR INFORMATION
+Corresponding Author
+Thirunavukkarasu Indiran −Department of Instrumentation
+and Control Engineering, Manipal Institute of Technology,Manipal Academy of Higher Education, Manipal 576104,India;
+orcid.org/0000-0002-1829-7362 ;
+Email: it.arasu@manipal.edu
+Authors
+Prajwal Shettigar J −Department of Mechatronics
+Engineering, Manipal Institute of Technology, ManipalAcademy of Higher Education, Manipal 576104, India;
+orcid.org/0000-0003-1494-5569
+Kshetrimayum Lochan −Department of Mechatronics
+Engineering, Manipal Institute of Technology, ManipalAcademy of Higher Education, Manipal 576104, India
+Gautham Jeppu −Department of Chemical Engineering,
+Manipal Institute of Technology, Manipal Academy of HigherEducation, Manipal 576104, India
+Srinivas Palanki −Department of Chemical and Biomedical
+Engineering, West Virginia University, Morgantown, West
+Virginia 26506, United States;
+orcid.org/0000-0002-
+6016-4619
+Complete contact information is available at:
+https://pubs.acs.org/10.1021/acsomega.1c03386
+Notes
+The authors declare no competing ﬁnancial interest.
+■ACKNOWLEDGMENTS
+The authors thank the Manipal Academy of Higher Education
+(MAHE) for providing the seed money grant toward the batch
+reactor experimental setup under Grant ID: 00000220 dated
+1/1/2020. The authors express their sincere gratitude to Dr. J.Prakash, Anna University, Chennai, and Dr. Ravindra D Gudi,Indian Institute of Technology Bombay, for giving themvaluable technical insights into real-time implementation.
+■NOMENCLATURE
+[I] initiator concentration
+[M] monomer concentration
+α,βheat loss coe ﬃcients
+ΔHpheat of polymerization
+ε,θreaction constants
+A area of heat transfer
+cp1 speciﬁc heat of the solvent
+cp2 speciﬁc heat of the initiator
+cp3 speciﬁc heat of the monomer
+cp4 speciﬁc heat of the polymer
+cp5 speciﬁc heat of the stirrer
+cp6 speciﬁc heat of the reactor wall
+cp7 speciﬁc heat of the coolant ﬂuid
+cp8 speciﬁc heat of the cooling coil
+cpc speciﬁc heat of the coolant
+d diameter of the stirrer blades
+Eddissociation enthalpy
+Eppolymerization enthalpy
+Fccoolant ﬂow rate
+m1mass of the solvent (water)
+m2number of moles of the initiator
+m3number of moles of the monomer
+m4number of moles of the polymerm5mass of the stirrer
+m6mass of the reactor vessel
+m7mass of the coolant ﬂuid
+m8mass of the cooling coil
+n rotational speed of the stirrer
+p0 power number
+Qhheat added to the reactor
+QRheat due to the reaction
+Qsheat added by the stirrer
+Tccoolant temperature
+Tjjacket temperature
+Truniversal gas constant
+Tambambient temperature
+U overall heat transfer coe ﬃcient
+V volume of the reaction mixture
+Addissociation constant
+Appolymerization constant
+ρ density of the reaction mixture
+■REFERENCES
+(1) Palanki, S.; Kravaris, C.; Wang, H. Y. Synthesis of state feedback
+laws for end-point optimization in batch processes. Chem. Eng. Sci.
+1993 ,48, 135−152.
+(2) Berber, R. In Methods of Model Based Process Control ; Berber, R.,
+Ed.; Springer Netherlands: Dordrecht, 1995; pp 459 −494.
+(3) Yadav, E. S.; Indiran, T.; Priya, S. S.; Fedele, G. Parameter
+Estimation and an Extended Predictive-Based Tuning Method for aLab-Scale Distillation Column. ACS Omega 2019 ,4, 21230 −21241.
+( 4 )Y a d a v ,E .S . ;I n d i r a n ,T . ;P r i y a ,S .S .O p t i m a lE n e r g y
+Consumption of the Distillation Process and Its Product Purity
+Analysis Using Ultraviolet Spectroscopy. ACS Omega 2021 ,6, 1697−
+1708.
+(5) Cott, B. J.; Macchietto, S. Temperature control of exothermic
+batch reactors using generic model control. Ind. Eng. Chem. Res. 1989 ,
+28, 1177 −1184.
+(6) Pierucci, S. Ed.; European Symposium on Computer Aided Process
+Engineering-10 ; Comput.-Aided Chem. Eng., Elsevier, 2000; Vol. 8,p p
+175−180.
+(7) Sujatha, S.; Pappa, N. GMC design based on SVM model of
+batch reactor. Int. J. Comput. Appl. 2010 ,1,7 6−79.
+(8) Bradford, E.; Reble, M.; Imsland, L. In Output Feedback
+Stochastic Nonlinear Model Predictive Control of a Polymerization BatchProcess , 2019 18th European Control Conference (ECC), 2019; pp
+3144−3151.
+(9) Rostampour, V.; Mohajerin Esfahani, P.; Keviczky, T. Stochastic
+Nonlinear Model Predictive Control of an Uncertain Batch
+Polymerization Reactor. IFAC-PapersOnLine 2015 ,48, 540−545.
+(10) Binette, J.-C.; Srinivasan, B. On the Use of Nonlinear Model
+Predictive Control without Parameter Adaptation for Batch Processes.
+Processes 2016 ,4, No. 27.
+(11) Yadav, E. S.; Shettigar J, P.; Poojary, S.; Chokkadi, S.; Jeppu,
+G.; Indiran, T. Data-Driven Modeling of a Pilot Plant Batch Reactor
+and Validation of a Nonlinear Model Predictive Controller for
+Dynamic Temperature Profile Tracking. ACS Omega 2021 ,6, 16714 −
+16721.
+(12) Zulke ﬂee, S. A.; Sata, S. A.; Aziz, N. Advanced Model Predictive
+Control
+; IntechOpen, 2011.
+(13) Medina-Ramos, C.; Nieto-Chaupis, H. In Controlling the
+Temperature of a Batch Reactor Through a NMPC Scheme based on the
+Laguerre-Volterra Model , 9th IEEE/IAS International Conference on
+Industry Applications; 2010; pp 1 −6.
+(14) Kamesh, R.; Rani, K. Y. In Adaptive ANN Model based
+Nonlinear Control of a Semi-batch Polymerization Reactor Challenge
+Problem , 2016 Indian Control Conference (ICC); 2016; pp 222 −229.
+(15) Bradford, E.; Imsland, L.; Zhang, D.; del Rio Chanona, E. A.
+Stochastic data-driven model predictive control using gaussian
+processes. Comput. Chem. Eng. 2020 ,139, No. 106844.ACS Omega http://pubs.acs.org/journal/acsodf Article
+https://doi.org/10.1021/acsomega.1c03386
+ACS Omega 2021, 6, 22857 −2286522864
+(16) Arasu, S. K.; Panda, A.; Prakash, J. Experimental validation of a
+Nonlinear Model based Control scheme on the Variable area tank
+process. IFAC-PapersOnLine 2016 ,49,3 0−34.
+(17) Kapil Arasu, S.; Prakash, J. Experimental validation of predictor-
+corrector approach based control schemes on the laboratory scalenon-linear system. ISA Trans. 2018 ,76, 188−196.
+(18) Julier, S.; Uhlmann, J. Unscented filtering and nonlinear
+estimation. Proc. IEEE 2004 ,92, 401−422.
+(19) Prakash, J.; Patwardhan, S. C.; Shah, S. L. State estimation and
+nonlinear predictive control of autonomous hybrid system usingderivative free state estimators. J. Process Control 2010 ,20, 787−799.
+(20) Jacob, N. C.; Dhib, R. Unscented Kalman filter based nonlinear
+model predictive control of a LDPE autoclave reactor. J. Process
+Control 2011 ,21, 1332 −1344.
+(21) Panda, A.; Jagadeesan, P. State estimation and non-linear model
+based control of a continuous stirred tank reactor using unscented
+Kalman filter. Can. J. Chem. Eng. 2017 ,95, 1323 −1331.
+(22) Riggs, J. P.; Rodriguez, F. Polymerization of acrylamide
+initiated by the persulfate −thiosulfate redox couple. J. Polym. Sci., Part
+A-1: Polym. Chem. 1967 ,5, 3167 −3181.
+(23) Thomson, R. A. M. A kinetic study of the adiabatic
+polymerization of acrylamide. J. Chem. Educ. 1986 ,63, 362.
+(24) Zeaiter, J.; Gomes, V.; Romagnoli, J.; Barton, G. Inferential
+conversion monitoring and control in emulsion polymerisation
+through calorimetric measurements. Chem. Eng. J. 2002 ,89,3 7−45.ACS Omega http://pubs.acs.org/journal/acsodf Article
+https://doi.org/10.1021/acsomega.1c03386
+ACS Omega 2021, 6, 22857 −2286522865
